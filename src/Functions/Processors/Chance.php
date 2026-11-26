@@ -22,6 +22,10 @@ readonly class Chance
             return $evaluate($parameters[1]);
         }
 
-        return array_key_exists(2, $parameters) ? $evaluate($parameters[2]) : null;
+        if (!array_key_exists(2, $parameters)) {
+            return null;
+        }
+
+        return $evaluate($parameters[2]);
     }
 }

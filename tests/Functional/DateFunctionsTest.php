@@ -13,17 +13,6 @@ class DateFunctionsTest extends TestCase
 {
     private DateProcessor $dateProcessor;
 
-    protected function setUp(): void
-    {
-        $today = new Today(isDev: true);
-
-        // Pinned, so the expected dates don't depend on the day the test runs; 1 March in a leap year also checks
-        // that an offset crosses 29 February correctly
-        $today->set(new Date(2028, 3, 1));
-
-        $this->dateProcessor = new DateProcessor($today);
-    }
-
     public function testSingleOffsetIsThatManyDaysFromTodayAndReturnsAMedasDate(): void
     {
         $this->assertEquals(new Date(2028, 3, 1), $this->dateProcessor->process([0]));
@@ -47,28 +36,24 @@ class DateFunctionsTest extends TestCase
     public function testRangeEndingBeforeItStartsIsRefused(): void
     {
         $this->expectException(DateRangeEndsBeforeItStarts::class);
-
         $this->dateProcessor->process(['10', '-10']);
     }
 
     public function testNoOffsetIsRefused(): void
     {
         $this->expectException(InvalidDateParameters::class);
-
         $this->dateProcessor->process([]);
     }
 
     public function testNonWholeNumberOffsetIsRefused(): void
     {
         $this->expectException(InvalidDateParameters::class);
-
         $this->dateProcessor->process(['1.5']);
     }
 
     public function testTextOffsetIsRefused(): void
     {
         $this->expectException(InvalidDateParameters::class);
-
         $this->dateProcessor->process(['tomorrow']);
     }
 
@@ -86,5 +71,16 @@ class DateFunctionsTest extends TestCase
 
         // Without a parameter it reaches up to a year ahead, and is still never today
         $this->assertGreaterThanOrEqual($tomorrow, $futureDate->process([])->toJulianDayNumber());
+    }
+
+    protected function setUp(): void
+    {
+        $today = new Today(isDev: true);
+
+        // Pinned, so the expected dates don't depend on the day the test runs; 1 March in a leap year also checks
+        // that an offset crosses 29 February correctly
+        $today->set(new Date(2028, 3, 1));
+
+        $this->dateProcessor = new DateProcessor($today);
     }
 }

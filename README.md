@@ -31,11 +31,16 @@ An `index.yaml` file contains two top-level keys: `definitions` (reusable entity
 | `futureDate`       | `futureDate(maxDays?)`                                          | A medas `Date` from tomorrow up to `maxDays` (365) ahead      |
 | `create`           | `create(DefinitionName)`                                        | Recursively creates and returns a nested entity               |
 | `switch`           | `switch(pct:value, pct:value, ...)`                             | Picks one value by weight; `null` for the remaining percentage |
+| `uniqueFaker`      | `uniqueFaker(name)` / `uniqueFaker(name, arg, ...)`             | As `faker`, never repeating a value within one run            |
+| `concat`           | `concat(part, ...)`                                             | The parts as one string; a `null` part adds nothing           |
+| `pad`              | `pad(value, width, char?)`                                      | The value left-padded to `width`, with `0` by default         |
 | Context reference  | `$variableName`                                                 | Value of a named context variable from the current scope      |
 
 Scalar coercion: `true`, `false`, `null`, and numeric strings are converted to their PHP equivalents.
 
 `chance`, `if` and `switch` evaluate only the branch they choose, so a `create()` in a branch that isn't taken creates nothing. Every other function evaluates all its parameters first.
+
+`concat` and `pad` take text and numbers only; anything else (an entity, an array, a boolean) is refused. Parameters are trimmed, so a part can't start or end with a space. Write a code with leading zeroes with `pad`: a parameter like `007` is a number and becomes `7`, as in `concat(CLD-, pad(uniqueInt(), 3))`.
 
 `date` and `futureDate` count from medas' `Today`, so a date pinned with `Today::set()` in dev or test is respected. Offsets are whole days; negative ones lie in the past, and both ends of a range are included.
 
@@ -173,6 +178,36 @@ definitions:
       orderDate: date(-365, 0)
       isShipped: chance(70, true, false)
       shippedAt: if($isShipped, futureDate(14), null)
+```
+
+**Application functions** — for values only the application can make, such as a number from its own sequence, implement `Medas\TestDataCreator\Interfaces\TestDataFunction` on a `#[Service]`. It is found like any other implementor, and is called by its `name()` with its parameters already evaluated. A name taken by a built-in function or by another application function is refused when the first application function is looked up.
+
+```php
+use Medas\Core\Attributes\Service;
+use Medas\TestDataCreator\{Interfaces\TestDataFunction, Job};
+
+#[Service]
+readonly class SubscriptionNumberFunction implements TestDataFunction
+{
+    public function __construct(
+        private NumberGenerator $numberGenerator,
+    ) {}
+
+    public function name(): string
+    {
+        return 'subscriptionNumber';
+    }
+
+    public function process(Job $job, array $parameters, array $context): mixed
+    {
+        return $this->numberGenerator->generate($parameters[0]->year);
+    }
+}
+```
+
+```yaml
+      startDate: date(-400, -1)
+      subscriptionNumber: subscriptionNumber($startDate)
 ```
 
 ### Backend user context

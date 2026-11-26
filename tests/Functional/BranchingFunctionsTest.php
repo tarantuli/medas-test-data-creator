@@ -15,25 +15,24 @@ class BranchingFunctionsTest extends TestCase
     /** @var string[] */
     private array $evaluated = [];
 
-    private function recordingEvaluator(): \Closure
-    {
-        return function (mixed $parameter): mixed {
-            $this->evaluated[] = $parameter;
-
-            return $parameter;
-        };
-    }
-
     public function testChanceEvaluatesOnlyTheChosenBranch(): void
     {
         $chance = new Chance();
 
-        $this->assertSame('then', $chance->process(['100', 'then', 'else'], $this->recordingEvaluator()));
+        $this->assertSame(
+            'then',
+            $chance->process(['100', 'then', 'else'], $this->recordingEvaluator())
+        );
+
         $this->assertSame(['100', 'then'], $this->evaluated);
 
         $this->evaluated = [];
 
-        $this->assertSame('else', $chance->process(['0', 'then', 'else'], $this->recordingEvaluator()));
+        $this->assertSame(
+            'else',
+            $chance->process(['0', 'then', 'else'], $this->recordingEvaluator())
+        );
+
         $this->assertSame(['0', 'else'], $this->evaluated);
     }
 
@@ -78,7 +77,11 @@ class BranchingFunctionsTest extends TestCase
     {
         $switch = new SwitchProcessor();
 
-        $this->assertSame('picked', $switch->process(['100:picked', '0:other'], $this->recordingEvaluator()));
+        $this->assertSame(
+            'picked',
+            $switch->process(['100:picked', '0:other'], $this->recordingEvaluator())
+        );
+
         $this->assertSame(['picked'], $this->evaluated);
     }
 
@@ -88,5 +91,14 @@ class BranchingFunctionsTest extends TestCase
 
         $this->assertNull($switch->process(['0:never'], $this->recordingEvaluator()));
         $this->assertSame([], $this->evaluated);
+    }
+
+    private function recordingEvaluator(): \Closure
+    {
+        return function (mixed $parameter): mixed {
+            $this->evaluated[] = $parameter;
+
+            return $parameter;
+        };
     }
 }
