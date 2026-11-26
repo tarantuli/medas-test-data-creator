@@ -49,7 +49,7 @@ An `index.yaml` file contains two top-level keys: `definitions` (reusable entity
 | `title`            | `title()`                                                       | A sentence without its full stop                               |
 | `question`         | `question()`                                                    | A sentence of about twenty words, ending in a question mark    |
 | `text`             | `text()`                                                        | One to five paragraphs of HTML, each in a `<p>`                |
-| Context reference  | `$variableName`                                                 | Value of a named context variable from the current scope       |
+| Context reference  | `$name` / `$name.property.property`                             | A value from the context, or a property followed from it       |
 
 Scalar coercion: `true`, `false` and `null` become their PHP equivalents, and a string of digits only becomes an `int`. Anything else, such as `-30` or `1.5`, stays a string until a function or the entity manager casts it; a plain YAML value (not inside a function) is typed by YAML itself.
 
@@ -156,7 +156,7 @@ definitions:
       email: faker(email)
 ```
 
-Children are created in a loop after the parent entity is created. The parent is available as `$parent` in the child's context.
+Children are created in a loop after the parent entity is created. The parent is available as `$parent` in the child's context, and its properties through a path: `tenant: $parent.tenant` gives an order's subscriptions the order's tenant, `startDate: $parent.orderDate` its date. A context holds the values of the entity being created so far, plus `parent` for a child. A name or property that doesn't exist, or a null on the way (`$parent.tenant.name` when the tenant is null), is refused rather than giving null.
 
 **YAML imports — splitting fixtures into files:**
 

@@ -13,6 +13,7 @@ use Medas\Core\Attributes\Service;
 readonly class ValueProcessor
 {
     public function __construct(
+        private ContextReference    $contextReference,
         private Functions\Parser    $functionParser,
         private Functions\Processor $functionProcessor,
     )
@@ -52,13 +53,7 @@ readonly class ValueProcessor
         }
 
         if (str_starts_with($value, '$')) {
-            $name = substr($value, 1);
-
-            if (!array_key_exists($name, $context)) {
-                throw new \InvalidArgumentException("Context does not contain a value for '$name'");
-            }
-
-            $value = $context[$name];
+            return $this->contextReference->resolve(substr($value, 1), $context);
         }
 
         return $value;
