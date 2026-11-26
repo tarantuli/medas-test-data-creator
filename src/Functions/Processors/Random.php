@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Medas\TestDataCreator\Functions\Processors;
 
 use Medas\Core\Attributes\Service;
-use Medas\TestDataCreator\Exceptions\RandomFromEmptyArray;
-use Medas\TestDataCreator\Job;
+use Medas\TestDataCreator\{Exceptions\RandomFromEmptyArray, Job};
 
 #[Service]
 readonly class Random

@@ -31,6 +31,7 @@ An `index.yaml` file contains two top-level keys: `definitions` (reusable entity
 | `not`              | `not(value)`                                                    | The boolean opposite of the value                              |
 | `random`           | `random(array)`                                                 | One element of the array; an empty array is refused            |
 | `filter`           | `filter(Entity/Class, prop, val, ...)`                          | The stored entities matching all the filters, as an array      |
+| `filterOnce`       | `filterOnce(Entity/Class, prop, val, ...)`                      | As `filter`, queried once per run and without a flush          |
 | `create`           | `create(DefinitionName)`                                        | Recursively creates and returns a nested entity                |
 | `createArray`      | `createArray(DefinitionName, count)`                            | That many nested entities, as an array                         |
 | `parent`           | `parent()`                                                      | The parent entity of a child, the same as `$parent`            |
@@ -185,7 +186,7 @@ definitions:
       body: faker(paragraph)
 ```
 
-`filter()` flushes pending creates first, then fetches matching entities, and returns the array. Pick one with `random()` before assigning it to a relation. To filter on a relation, pass the entity, not its id: `filter(App/Entities/Product, brand, random(filter(App/Entities/Brand, name, Acme)))`. Each call queries storage again, so with large counts keep the filtered set small or the run slow.
+`filter()` flushes pending creates first, then fetches matching entities, and returns the array. Pick one with `random()` before assigning it to a relation. To filter on a relation, pass the entity, not its id: `filter(App/Entities/Product, brand, random(filter(App/Entities/Brand, name, Acme)))`. Each call flushes and queries storage again, and each flush compares every entity the entity manager tracks, so a `filter()` per created entity makes a run slow down as it grows. For entities that don't change during the run, such as seeded ones, use `filterOnce()`: it queries once per set of parameters and never flushes. What the run or a listener creates after its first call is not in its result.
 
 **Using `switch()` and `date()` for weighted values and dates:**
 

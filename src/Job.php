@@ -12,6 +12,9 @@ class Job
     public bool $printProgress = false;
     public Generator $faker;
 
+    /** @var array<string, object[]> The results of filterOnce(), per parameter set. */
+    public array $filterOnceResults = [];
+
     public function __construct(
         public string $directory,
     )

@@ -69,11 +69,11 @@ class Processor
         $branching = [
             'chance'
                 => fn(array $parameters)
-                    => $this->chanceProcessor->process($parameters, $evaluate),
+                => $this->chanceProcessor->process($parameters, $evaluate),
             'if' => fn(array $parameters) => $this->ifProcessor->process($parameters, $evaluate),
             'switch'
                 => fn(array $parameters)
-                    => $this->switchProcessor->process($parameters, $evaluate),
+                => $this->switchProcessor->process($parameters, $evaluate),
         ];
 
         $evaluated = [
@@ -82,12 +82,15 @@ class Processor
             'create' => fn(array $parameters) => $this->createProcessor->process($job, $parameters),
             'createArray'
                 => fn(array $parameters)
-                    => $this->createProcessor->processArray($job, $parameters),
+                => $this->createProcessor->processArray($job, $parameters),
             'date' => fn(array $parameters) => $this->dateProcessor->process($parameters),
             'email' => fn() => $job->faker->email(),
             'enum' => fn(array $parameters) => $this->enumCaseProcessor->process($parameters),
             'faker' => fn(array $parameters) => $this->fakerProcessor->process($job, $parameters),
             'filter' => fn(array $parameters) => $this->filterProcessor->process($parameters),
+            'filterOnce'
+                => fn(array $parameters)
+                => $this->filterProcessor->processOnce($job, $parameters),
             'futureDate' => fn(array $parameters) => $this->futureDateProcessor->process($parameters),
             'name' => fn() => $job->faker->name(),
             'not' => fn(array $parameters) => !$parameters[0],
@@ -99,13 +102,14 @@ class Processor
             'random' => fn(array $parameters) => $this->randomProcessor->process($job, $parameters),
             'text'
                 => fn()
-                    => '<p>'
-                        . implode('</p><p>', $job->faker->paragraphs($job->faker->numberBetween(1, 5)))
-                        . '</p>',
+
+                => '<p>'
+                    . implode('</p><p>', $job->faker->paragraphs($job->faker->numberBetween(1, 5)))
+                    . '</p>',
             'title' => fn() => rtrim($job->faker->sentence(), '. '),
             'uniqueFaker'
                 => fn(array $parameters)
-                    => $this->fakerProcessor->processUnique($job, $parameters),
+                => $this->fakerProcessor->processUnique($job, $parameters),
             'uniqueInt' => fn() => $this->uniqueInt++,
             'word' => fn() => rtrim($job->faker->word(), '. '),
         ];
@@ -114,7 +118,7 @@ class Processor
             + array_map(
                 fn(\Closure $function)
                     => fn(array $parameters)
-                        => $function(array_map($evaluate, $parameters)),
+                    => $function(array_map($evaluate, $parameters)),
                 $evaluated
             );
     }
