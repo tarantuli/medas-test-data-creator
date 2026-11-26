@@ -10,7 +10,12 @@ use Medas\TestDataCreator\Exceptions\InvalidIfParameters;
 #[Service]
 readonly class IfProcessor
 {
-    public function process(array $parameters): mixed
+    /**
+     * if(condition, then, else): only the branch that is chosen is evaluated.
+     *
+     * @param \Closure(mixed): mixed $evaluate
+     */
+    public function process(array $parameters, \Closure $evaluate): mixed
     {
         if (!array_key_exists(0, $parameters)
                 || !array_key_exists(1, $parameters)
@@ -18,6 +23,6 @@ readonly class IfProcessor
             throw new InvalidIfParameters($parameters);
         }
 
-        return $parameters[0] ? $parameters[1] : $parameters[2];
+        return $evaluate($parameters[0]) ? $evaluate($parameters[1]) : $evaluate($parameters[2]);
     }
 }

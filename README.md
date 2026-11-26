@@ -27,12 +27,17 @@ An `index.yaml` file contains two top-level keys: `definitions` (reusable entity
 | `chance`           | `chance(pct, then, else?)`                                      | Returns `then` with `pct`% probability, else `else` or `null` |
 | `if`               | `if(condition, then, else)`                                     | Ternary — returns `then` if condition is truthy               |
 | `filter`           | `filter(Entity/Class, prop, val, ...)`                          | Returns fetched entities matching filters                     |
-| `future_date`      | `future_date(days?)`                                            | A `DateTime` up to N days in the future                       |
+| `date`             | `date(offset)` / `date(fromOffset, toOffset)`                   | A medas `Date` that many days from today, or random in range  |
+| `futureDate`       | `futureDate(maxDays?)`                                          | A medas `Date` from tomorrow up to `maxDays` (365) ahead      |
 | `create`           | `create(DefinitionName)`                                        | Recursively creates and returns a nested entity               |
-| `switch`           | `switch(value, case1, result1, ...)`                            | Returns the result matching the value                         |
+| `switch`           | `switch(pct:value, pct:value, ...)`                             | Picks one value by weight; `null` for the remaining percentage |
 | Context reference  | `$variableName`                                                 | Value of a named context variable from the current scope      |
 
 Scalar coercion: `true`, `false`, `null`, and numeric strings are converted to their PHP equivalents.
+
+`chance`, `if` and `switch` evaluate only the branch they choose, so a `create()` in a branch that isn't taken creates nothing. Every other function evaluates all its parameters first.
+
+`date` and `futureDate` count from medas' `Today`, so a date pinned with `Today::set()` in dev or test is respected. Offsets are whole days; negative ones lie in the past, and both ends of a range are included.
 
 **YAML imports** — split large fixtures across multiple files using `import(relative/path.yaml)`. Circular imports are detected and throw `CircularImportDetected`. Paths that escape the job directory throw `ImportPathEscapesJobDirectory`.
 
@@ -87,7 +92,7 @@ definitions:
     properties:
       title: faker(sentence, 6)
       body: faker(paragraphs, 3)
-      publishedAt: future_date(30)
+      publishedAt: futureDate(30)
       author: create(user)
 
 actions:
@@ -157,15 +162,17 @@ definitions:
 
 `filter()` flushes pending creates first, then fetches matching entities, and returns the array. Use with `chance()` or array indexing to pick a specific one.
 
-**Using `switch()` for conditional values:**
+**Using `switch()` and `date()` for weighted values and dates:**
 
 ```yaml
 definitions:
   order:
     entity: App\Entities\Order
     properties:
-      status: chance(70, completed, pending)
-      shippedAt: switch($status, completed, future_date(0), null)
+      status: switch(60:completed, 30:pending, 10:cancelled)
+      orderDate: date(-365, 0)
+      isShipped: chance(70, true, false)
+      shippedAt: if($isShipped, futureDate(14), null)
 ```
 
 ### Backend user context

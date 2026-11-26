@@ -9,8 +9,19 @@ use Medas\Core\Attributes\Service;
 #[Service]
 readonly class Chance
 {
-    public function process(array $parameters): mixed
+    /**
+     * chance(percentage, then, else?): only the branch that is chosen is evaluated.
+     *
+     * @param \Closure(mixed): mixed $evaluate
+     */
+    public function process(array $parameters, \Closure $evaluate): mixed
     {
-        return mt_rand(1, 100) <= $parameters[0] ? $parameters[1] : ($parameters[2] ?? null);
+        $percentage = $evaluate($parameters[0]);
+
+        if (mt_rand(1, 100) <= $percentage) {
+            return $evaluate($parameters[1]);
+        }
+
+        return array_key_exists(2, $parameters) ? $evaluate($parameters[2]) : null;
     }
 }

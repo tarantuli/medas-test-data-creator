@@ -16,6 +16,7 @@ class Processor
         private readonly Processors\Between         $betweenProcessor,
         private readonly Processors\Chance          $chanceProcessor,
         private readonly Processors\Create          $createProcessor,
+        private readonly Processors\DateProcessor   $dateProcessor,
         private readonly Processors\Filter          $filterProcessor,
         private readonly Processors\FutureDate      $futureDateProcessor,
         private readonly Processors\IfProcessor     $ifProcessor,
@@ -32,20 +33,28 @@ class Processor
         ValueProcessor $valueProcessor
     ): mixed
     {
-        array_walk(
-            $parameters,
-            fn(&$parameter) => $parameter = $valueProcessor->process($job, $parameter, $context)
-        );
+        $evaluate = fn(mixed $parameter): mixed => $valueProcessor->process($job, $parameter, $context);
 
+        // Branching functions evaluate only the parameters of the branch they choose, so a create() in a branch that
+        // isn't taken creates nothing
+        return match ($function) {
+            'chance' => $this->chanceProcessor->process($parameters, $evaluate),
+            'if' => $this->ifProcessor->process($parameters, $evaluate),
+            'switch' => $this->switchProcessor->process($parameters, $evaluate),
+            default => $this->applyEagerFunction($job, $function, array_map($evaluate, $parameters), $context),
+        };
+    }
+
+    private function applyEagerFunction(Job $job, string $function, array $parameters, array $context): mixed
+    {
         return match ($function) {
             'between' => $this->betweenProcessor->process($parameters),
-            'chance' => $this->chanceProcessor->process($parameters),
             'create' => $this->createProcessor->process($job, $parameters),
             'createArray' => $this->createProcessor->processArray($job, $parameters),
+            'date' => $this->dateProcessor->process($parameters),
             'email' => $job->faker->email(),
             'filter' => $this->filterProcessor->process($parameters),
-            'futureDate' => $this->futureDateProcessor->process(),
-            'if' => $this->ifProcessor->process($parameters),
+            'futureDate' => $this->futureDateProcessor->process($parameters),
             'name' => $job->faker->name(),
             'not' => !$parameters[0],
             'parent' => $context['parent'] ?? null,
@@ -53,7 +62,6 @@ class Processor
             'passwordHash' => password_hash($parameters[0], PASSWORD_DEFAULT),
             'question' => rtrim($job->faker->sentence(20), '. ') . '?',
             'random' => $job->faker->randomElement($parameters[0]),
-            'switch' => $this->switchProcessor->process($parameters),
             'text' => '<p>'
                 . implode('</p><p>', $job->faker->paragraphs($job->faker->numberBetween(1, 5)))
                 . '</p>',

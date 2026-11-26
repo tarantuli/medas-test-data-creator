@@ -11,7 +11,7 @@ class FunctionParserTest extends TestCase
 {
     private array $testValues;
 
-    public function __construct()
+    protected function setUp(): void
     {
         $this->testValues = [
             'passwordHash(kaas)' => new Call('passwordHash', ['kaas']),
@@ -27,8 +27,6 @@ class FunctionParserTest extends TestCase
                 ['filter(&items,[isHeader=true,owner=parent()])']
             ),
         ];
-
-        parent::__construct();
     }
 
     public function testValues(): void

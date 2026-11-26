@@ -4,15 +4,25 @@ declare(strict_types=1);
 
 namespace Medas\TestDataCreator\Functions\Processors;
 
-use Medas\Core\Attributes\Service;
+use Medas\Core\{Attributes\Service, Date};
 
 #[Service]
 readonly class FutureDate
 {
-    public function process(): \DateTime
-    {
-        $daysForward = mt_rand(1, 365);
+    private const int DEFAULT_MAX_DAYS_AHEAD = 365;
 
-        return new \DateTime()->modify("+$daysForward day");
+    public function __construct(
+        private DateProcessor $dateProcessor,
+    )
+    {
+    }
+
+    /**
+     * futureDate(maxDays?): a random date from tomorrow up to `maxDays` days ahead (365 by default). Shorthand for
+     * date(1, maxDays).
+     */
+    public function process(array $parameters): Date
+    {
+        return $this->dateProcessor->process([1, $parameters[0] ?? self::DEFAULT_MAX_DAYS_AHEAD]);
     }
 }
