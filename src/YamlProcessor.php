@@ -59,6 +59,7 @@ readonly class YamlProcessor
         );
 
         $job->faker = Factory::create($job->data->locale);
+        $job->printProgress = $job->data->printProgress;
 
         return $job;
     }

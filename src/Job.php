@@ -9,7 +9,7 @@ use Faker\Generator;
 class Job
 {
     public Definitions\Data $data;
-    public bool $printProgress = true;
+    public bool $printProgress = false;
     public Generator $faker;
 
     public function __construct(

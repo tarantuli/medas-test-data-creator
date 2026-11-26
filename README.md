@@ -19,24 +19,44 @@ An `index.yaml` file contains two top-level keys: `definitions` (reusable entity
 
 **Value processors — functions available in property values:**
 
-| Function           | Syntax                                                          | Returns                                                       |
-|--------------------|-----------------------------------------------------------------|---------------------------------------------------------------|
-| Faker formatter    | `faker(name)` / `faker(name, arg)`                              | Calls `$faker->name()` with optional argument                 |
-| `between`          | `between(min, max)`                                             | Random integer in range                                       |
-| `between` (biased) | `between(min, max, low-bias)` or `between(min, max, high-bias)` | Biased random integer                                         |
-| `chance`           | `chance(pct, then, else?)`                                      | Returns `then` with `pct`% probability, else `else` or `null` |
-| `if`               | `if(condition, then, else)`                                     | Ternary — returns `then` if condition is truthy               |
-| `filter`           | `filter(Entity/Class, prop, val, ...)`                          | Returns fetched entities matching filters                     |
-| `date`             | `date(offset)` / `date(fromOffset, toOffset)`                   | A medas `Date` that many days from today, or random in range  |
-| `futureDate`       | `futureDate(maxDays?)`                                          | A medas `Date` from tomorrow up to `maxDays` (365) ahead      |
-| `create`           | `create(DefinitionName)`                                        | Recursively creates and returns a nested entity               |
+| Function           | Syntax                                                          | Returns                                                        |
+|--------------------|-----------------------------------------------------------------|----------------------------------------------------------------|
+| `faker`            | `faker(formatter)` / `faker(formatter, arg, ...)`               | Any [Faker formatter](https://fakerphp.org/formatters/)        |
+| `uniqueFaker`      | `uniqueFaker(formatter)` / `uniqueFaker(formatter, arg, ...)`   | As `faker`, never repeating a value within one run             |
+| `between`          | `between(min, max)`                                             | Random integer in range                                        |
+| `between` (biased) | `between(min, max, low-bias)` or `between(min, max, high-bias)` | Biased random integer                                          |
+| `chance`           | `chance(pct, then, else?)`                                      | Returns `then` with `pct`% probability, else `else` or `null`  |
+| `if`               | `if(condition, then, else)`                                     | Ternary — returns `then` if condition is truthy                |
 | `switch`           | `switch(pct:value, pct:value, ...)`                             | Picks one value by weight; `null` for the remaining percentage |
-| `uniqueFaker`      | `uniqueFaker(name)` / `uniqueFaker(name, arg, ...)`             | As `faker`, never repeating a value within one run            |
-| `concat`           | `concat(part, ...)`                                             | The parts as one string; a `null` part adds nothing           |
-| `pad`              | `pad(value, width, char?)`                                      | The value left-padded to `width`, with `0` by default         |
-| Context reference  | `$variableName`                                                 | Value of a named context variable from the current scope      |
+| `not`              | `not(value)`                                                    | The boolean opposite of the value                              |
+| `random`           | `random(array)`                                                 | One element of the array; an empty array is refused            |
+| `filter`           | `filter(Entity/Class, prop, val, ...)`                          | The stored entities matching all the filters, as an array      |
+| `create`           | `create(DefinitionName)`                                        | Recursively creates and returns a nested entity                |
+| `createArray`      | `createArray(DefinitionName, count)`                            | That many nested entities, as an array                         |
+| `parent`           | `parent()`                                                      | The parent entity of a child, the same as `$parent`            |
+| `date`             | `date(offset)` / `date(fromOffset, toOffset)`                   | A medas `Date` that many days from today, or random in range   |
+| `futureDate`       | `futureDate(maxDays?)`                                          | A medas `Date` from tomorrow up to `maxDays` (365) ahead       |
+| `enum`             | `enum(Enum/Class, CaseName)`                                    | The enum case of that name                                     |
+| `concat`           | `concat(part, ...)`                                             | The parts as one string; a `null` part adds nothing            |
+| `pad`              | `pad(value, width, char?)`                                      | The value left-padded to `width`, with `0` by default          |
+| `uniqueInt`        | `uniqueInt()`                                                   | 0, 1, 2, …: the next number of a counter kept for the process  |
+| `name`             | `name()`                                                        | A person's name                                                |
+| `email`            | `email()`                                                       | An e-mail address                                              |
+| `password`         | `password()`                                                    | A random password                                              |
+| `passwordHash`     | `passwordHash(password)`                                        | The password hashed with `password_hash()`                     |
+| `word`             | `word()`                                                        | One word                                                       |
+| `title`            | `title()`                                                       | A sentence without its full stop                               |
+| `question`         | `question()`                                                    | A sentence of about twenty words, ending in a question mark    |
+| `text`             | `text()`                                                        | One to five paragraphs of HTML, each in a `<p>`                |
+| Context reference  | `$variableName`                                                 | Value of a named context variable from the current scope       |
 
-Scalar coercion: `true`, `false`, `null`, and numeric strings are converted to their PHP equivalents.
+Scalar coercion: `true`, `false` and `null` become their PHP equivalents, and a string of digits only becomes an `int`. Anything else, such as `-30` or `1.5`, stays a string until a function or the entity manager casts it; a plain YAML value (not inside a function) is typed by YAML itself.
+
+A YAML list is passed on as it is: functions inside its items are not evaluated. Use `createArray()` or `filter()` for a list of entities.
+
+In function parameters a backslash escapes the next character and is itself dropped, so class names are written with slashes: `filter(App/Entities/Product, ...)`, `enum(App/Entities/Status, Active)`. The `entity:` key of a definition is not a function, and takes the class name with backslashes as usual.
+
+An enum property can also be given the backing value, such as `2` for `Manual = 2`; `enum()` makes the YAML readable and refuses a case name that doesn't exist.
 
 `chance`, `if` and `switch` evaluate only the branch they choose, so a `create()` in a branch that isn't taken creates nothing. Every other function evaluates all its parameters first.
 
@@ -160,12 +180,12 @@ definitions:
   review:
     entity: App\Entities\Review
     properties:
-      product: filter(App/Entities/Product, status, active)
+      product: random(filter(App/Entities/Product, status, active))
       rating: between(1, 5)
       body: faker(paragraph)
 ```
 
-`filter()` flushes pending creates first, then fetches matching entities, and returns the array. Use with `chance()` or array indexing to pick a specific one.
+`filter()` flushes pending creates first, then fetches matching entities, and returns the array. Pick one with `random()` before assigning it to a relation. To filter on a relation, pass the entity, not its id: `filter(App/Entities/Product, brand, random(filter(App/Entities/Brand, name, Acme)))`. Each call queries storage again, so with large counts keep the filtered set small or the run slow.
 
 **Using `switch()` and `date()` for weighted values and dates:**
 
@@ -212,7 +232,7 @@ readonly class SubscriptionNumberFunction implements TestDataFunction
 
 ### Backend user context
 
-**Progress output** — set `printProgress: true` at the top of `index.yaml` to enable console progress lines during seeding:
+**Progress output** — off by default; set `printProgress: true` at the top of `index.yaml` to print console progress lines during seeding:
 
 ```yaml
 printProgress: true

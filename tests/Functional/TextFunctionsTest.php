@@ -8,9 +8,10 @@ use Faker\Factory;
 use Medas\TestDataCreator\Exceptions\{
     InvalidPadParameters,
     NoFakerFormatterSpecified,
-    ParameterIsNotText
+    ParameterIsNotText,
+    RandomFromEmptyArray
 };
-use Medas\TestDataCreator\Functions\Processors\{Concat, Faker, Pad};
+use Medas\TestDataCreator\Functions\Processors\{Concat, Faker, Pad, Random};
 use Medas\TestDataCreator\Job;
 use PHPUnit\Framework\TestCase;
 
@@ -93,6 +94,18 @@ class TextFunctionsTest extends TestCase
         $this->expectException(NoFakerFormatterSpecified::class);
 
         new Faker()->process($this->job(), []);
+    }
+
+    public function testRandomPicksAnElementOfTheArray(): void
+    {
+        $this->assertContains(new Random()->process($this->job(), [['a', 'b']]), ['a', 'b']);
+    }
+
+    public function testRandomRefusesAnEmptyArray(): void
+    {
+        $this->expectException(RandomFromEmptyArray::class);
+
+        new Random()->process($this->job(), [[]]);
     }
 
     private function job(): Job

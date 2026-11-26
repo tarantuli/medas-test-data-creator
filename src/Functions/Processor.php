@@ -19,11 +19,13 @@ class Processor
         private readonly Processors\Concat          $concatProcessor,
         private readonly Processors\Create          $createProcessor,
         private readonly Processors\DateProcessor   $dateProcessor,
+        private readonly Processors\EnumCase        $enumCaseProcessor,
         private readonly Processors\Faker           $fakerProcessor,
         private readonly Processors\Filter          $filterProcessor,
         private readonly Processors\FutureDate      $futureDateProcessor,
         private readonly Processors\IfProcessor     $ifProcessor,
         private readonly Processors\Pad             $padProcessor,
+        private readonly Processors\Random          $randomProcessor,
         private readonly Processors\SwitchProcessor $switchProcessor,
     )
     {
@@ -83,6 +85,7 @@ class Processor
                     => $this->createProcessor->processArray($job, $parameters),
             'date' => fn(array $parameters) => $this->dateProcessor->process($parameters),
             'email' => fn() => $job->faker->email(),
+            'enum' => fn(array $parameters) => $this->enumCaseProcessor->process($parameters),
             'faker' => fn(array $parameters) => $this->fakerProcessor->process($job, $parameters),
             'filter' => fn(array $parameters) => $this->filterProcessor->process($parameters),
             'futureDate' => fn(array $parameters) => $this->futureDateProcessor->process($parameters),
@@ -93,7 +96,7 @@ class Processor
             'password' => fn() => $job->faker->password(),
             'passwordHash' => fn(array $parameters) => password_hash($parameters[0], PASSWORD_DEFAULT),
             'question' => fn() => rtrim($job->faker->sentence(20), '. ') . '?',
-            'random' => fn(array $parameters) => $job->faker->randomElement($parameters[0]),
+            'random' => fn(array $parameters) => $this->randomProcessor->process($job, $parameters),
             'text'
                 => fn()
                     => '<p>'
